@@ -36,6 +36,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.AdapterView;
 import android.widget.Advanceable;
 import android.widget.RemoteViews;
+import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -187,7 +188,10 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     }
 
     private boolean checkScrollableRecursively(ViewGroup viewGroup) {
-        if (viewGroup instanceof AdapterView) {
+        if (viewGroup instanceof AdapterView
+                || (viewGroup instanceof ScrollView
+                        && (viewGroup.canScrollVertically(1)
+                                || viewGroup.canScrollVertically(-1)))) {
             return true;
         } else {
             for (int i = 0; i < viewGroup.getChildCount(); i++) {

@@ -36,6 +36,7 @@ class BlankActivity : ComponentActivity() {
     private var resultSent = false
     private var firstResume = true
     private var targetStarted = false
+    private var awaitingResult = false
 
     @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,15 +90,29 @@ class BlankActivity : ComponentActivity() {
             firstResume = false
             return
         }
+        if (awaitingResult) {
+            return
+        }
         finish()
     }
 
     private fun startTargetActivity() {
         when {
+            intent.hasExtra("permission") -> {
+                awaitingResult = true
+                val permission = requireNotNull(intent.getStringExtra("permission"))
+                registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    resultReceiver.send(if (granted) RESULT_OK else RESULT_CANCELED, null)
+                    resultSent = true
+                    finish()
+                }.launch(permission)
+            }
+
             intent.hasExtra("intent") -> {
                 if (intent.hasExtra("dialogTitle")) {
                     startActivity(intent.getParcelableExtra("intent"))
                 } else {
+                    awaitingResult = true
                     registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                         resultReceiver.send(it.resultCode, it.data?.extras)
                         resultSent = true
@@ -146,6 +161,20 @@ class BlankActivity : ComponentActivity() {
 
         suspend fun startBlankActivityForResult(activity: Activity, targetIntent: Intent): ActivityResult {
             return start(activity, targetIntent, Bundle.EMPTY)
+        }
+
+        suspend fun requestPermission(activity: Activity, permission: String): Boolean {
+            val result = suspendCancellableCoroutine<ActivityResult> { continuation ->
+                val intent = Intent(activity, BlankActivity::class.java)
+                    .putExtra("permission", permission)
+                val resultReceiver = createResultReceiver {
+                    if (continuation.isActive) {
+                        continuation.resume(it)
+                    }
+                }
+                activity.startActivity(intent.putExtra("callback", resultReceiver))
+            }
+            return result.resultCode == RESULT_OK
         }
 
         private suspend fun start(activity: Activity, targetIntent: Intent, extras: Bundle): ActivityResult {

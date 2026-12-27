@@ -122,6 +122,22 @@ private fun LawnchairSmartspaceSettings(
     smartspaceProvider: SmartspaceProvider,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val preferenceManager2 = preferenceManager2()
+    val calendarEventsAdapter = preferenceManager2.smartspaceCalendarEvents.getAdapter()
+    val calendarAgendaAdapter = preferenceManager2.smartspaceCalendarAgenda.getAdapter()
+
+    LaunchedEffect(calendarAgendaAdapter.state.value) {
+        if (calendarAgendaAdapter.state.value &&
+            !smartspaceProvider.calendarEventProvider.hasCalendarPermission()
+        ) {
+            smartspaceProvider.calendarEventProvider.startSetup(context as Activity)
+            if (smartspaceProvider.calendarEventProvider.hasCalendarPermission()) {
+                smartspaceProvider.calendarEventProvider.refresh()
+            }
+        }
+    }
+
     Column(
         modifier = modifier,
     ) {
@@ -140,6 +156,52 @@ private fun LawnchairSmartspaceSettings(
                         )
                     }
                 }
+            SwitchPreference(
+                adapter = calendarAgendaAdapter,
+                label = stringResource(id = R.string.smartspace_calendar_agenda),
+                description = stringResource(id = R.string.smartspace_calendar_agenda_description),
+            )
+        }
+        ExpandAndShrink(visible = calendarEventsAdapter.state.value || calendarAgendaAdapter.state.value) {
+            PreferenceGroup(
+                heading = stringResource(id = R.string.smartspace_calendar_settings),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                ExpandAndShrink(visible = calendarAgendaAdapter.state.value) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.smartspace_calendar_agenda_rows),
+                        adapter = preferenceManager2.smartspaceCalendarAgendaRows.getAdapter(),
+                        valueRange = 2..5,
+                        step = 1,
+                    )
+                }
+                val lookaheadEntries = remember {
+                    listOf(
+                        ListPreferenceEntry(1) { stringResource(id = R.string.smartspace_calendar_lookahead_1d) },
+                        ListPreferenceEntry(3) { stringResource(id = R.string.smartspace_calendar_lookahead_3d) },
+                        ListPreferenceEntry(7) { stringResource(id = R.string.smartspace_calendar_lookahead_7d) },
+                        ListPreferenceEntry(14) { stringResource(id = R.string.smartspace_calendar_lookahead_14d) },
+                        ListPreferenceEntry(30) { stringResource(id = R.string.smartspace_calendar_lookahead_30d) },
+                    )
+                }
+                ListPreference(
+                    adapter = preferenceManager2.smartspaceCalendarLookaheadDays.getAdapter(),
+                    entries = lookaheadEntries,
+                    label = stringResource(id = R.string.smartspace_calendar_lookahead),
+                )
+                ExpandAndShrink(visible = calendarEventsAdapter.state.value) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.smartspace_calendar_max_events),
+                        adapter = preferenceManager2.smartspaceCalendarMaxEvents.getAdapter(),
+                        valueRange = 1..10,
+                        step = 1,
+                    )
+                }
+                SwitchPreference(
+                    adapter = preferenceManager2.smartspaceCalendarShowAllDay.getAdapter(),
+                    label = stringResource(id = R.string.smartspace_calendar_show_all_day),
+                )
+            }
         }
         SmartspaceDateAndTimePreferences()
     }
@@ -177,6 +239,7 @@ fun SmartspacePreview(
     val themeRes = if (isSelectedThemeDark) R.style.AppTheme_Dark else R.style.AppTheme_DarkText
     val context = LocalContext.current
     val themedContext = remember(themeRes) { ContextThemeWrapper(context, themeRes) }
+    val agendaMode = preferenceManager2().smartspaceCalendarAgenda.getAdapter().state.value
 
     PreferenceGroup(
         heading = stringResource(id = R.string.preview_label),
@@ -187,21 +250,30 @@ fun SmartspacePreview(
             modifier = Modifier.fillMaxWidth(),
         ) {
             CompositionLocalProvider(LocalContext provides themedContext) {
-                AndroidView(
-                    factory = {
-                        val view = SmartspaceViewContainer(it, previewMode = true)
-                        val height = it.resources
-                            .getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
-                        view.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, height)
-                        view
-                    },
-                    modifier = Modifier.padding(
-                        start = 8.dp,
-                        end = 8.dp,
-                        top = 8.dp,
-                        bottom = 8.dp,
-                    ),
-                )
+                key(themeRes, agendaMode) {
+                    AndroidView(
+                        factory = {
+                            val view = SmartspaceViewContainer(
+                                it,
+                                previewMode = true,
+                                forceAgendaMode = agendaMode,
+                            )
+                            val height = if (agendaMode) {
+                                (200 * it.resources.displayMetrics.density).toInt()
+                            } else {
+                                it.resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+                            }
+                            view.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, height)
+                            view
+                        },
+                        modifier = Modifier.padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = 8.dp,
+                            bottom = 8.dp,
+                        ),
+                    )
+                }
             }
         }
         LaunchedEffect(key1 = null) {

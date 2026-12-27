@@ -21,6 +21,7 @@ import android.graphics.Point
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.smartspace.model.LawnchairSmartspace
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.BuildConfigs
 import com.android.launcher3.Flags
@@ -521,7 +522,14 @@ class GridSizeMigrationLogic {
 
         val next: Point =
             if (screenId == 0 && prefs2.enableSmartspace.firstCached()) {
-                Point(0, 1 /* smartspace */)
+                val rows = if (prefs2.smartspaceMode.firstCached() == LawnchairSmartspace &&
+                    prefs2.smartspaceCalendarAgenda.firstCached()
+                ) {
+                    prefs2.smartspaceCalendarAgendaRows.firstCached().coerceIn(2, trgY.coerceAtLeast(1))
+                } else {
+                    1
+                }
+                Point(0, rows.coerceAtMost((trgY - 1).coerceAtLeast(0)) /* smartspace */)
             } else {
                 Point(0, 0)
             }

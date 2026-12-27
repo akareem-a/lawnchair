@@ -152,6 +152,7 @@ import app.lawnchair.LawnchairAppKt;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
+import app.lawnchair.smartspace.SmartspaceViewContainer;
 import app.lawnchair.smartspace.model.LawnchairSmartspace;
 import app.lawnchair.smartspace.model.SmartspaceMode;
 
@@ -679,15 +680,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mFirstPagePinnedItem = null;
             return;
         }
-        if (mFirstPagePinnedItem == null) {
-            SmartspaceMode smartspaceMode = PreferenceCacheExtensionsKt
+        SmartspaceMode smartspaceMode = PreferenceCacheExtensionsKt
                 .firstCached(mPreferenceManager2.getSmartspaceMode());
-            if (!smartspaceMode.isAvailable(this.mLauncher)) {
-                // The current smartspace mode is not available,
-                // setting the smartspace mode to one that is always available
-                smartspaceMode = LawnchairSmartspace.INSTANCE;
-                com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(mPreferenceManager2.getSmartspaceMode(), smartspaceMode);
-            }
+        if (!smartspaceMode.isAvailable(this.mLauncher)) {
+            // The current smartspace mode is not available,
+            // setting the smartspace mode to one that is always available
+            smartspaceMode = LawnchairSmartspace.INSTANCE;
+            com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(mPreferenceManager2.getSmartspaceMode(), smartspaceMode);
+        }
+        if (mFirstPagePinnedItem == null) {
             // In transposed layout, we add the first page pinned widget in the Grid.
             // As workspace does not touch the edges, we do not need a full
             // width first page pinned item.
@@ -696,7 +697,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         int cellHSpan = mLauncher.getDeviceProfile().inv.numColumns;
-        CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, cellHSpan, 1);
+        int cellVSpan = 1;
+        if (smartspaceMode == LawnchairSmartspace.INSTANCE
+                && PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getSmartspaceCalendarAgenda())) {
+            int requestedRows = PreferenceCacheExtensionsKt.firstCached(
+                    mPreferenceManager2.getSmartspaceCalendarAgendaRows());
+            int maxRows = Math.max(1, mLauncher.getDeviceProfile().inv.numRows);
+            cellVSpan = Math.min(Math.max(2, requestedRows), maxRows);
+        }
+        CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, cellHSpan, cellVSpan);
         lp.canReorder = false;
         if (!firstPage.addViewToCellLayout(
                 mFirstPagePinnedItem, 0, R.id.search_container_workspace, lp, true)) {
@@ -1363,7 +1372,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         mXDown = ev.getX();
         mYDown = ev.getY();
-        if (mFirstPagePinnedItem != null) {
+        if (mFirstPagePinnedItem != null
+                && !(mFirstPagePinnedItem instanceof SmartspaceViewContainer
+                        && ((SmartspaceViewContainer) mFirstPagePinnedItem).isAgendaMode())) {
             final float[] tempFXY = new float[2];
             tempFXY[0] = mXDown;
             tempFXY[1] = mYDown;

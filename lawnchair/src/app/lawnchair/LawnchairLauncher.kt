@@ -45,6 +45,7 @@ import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.root.RootHelperManager
 import app.lawnchair.root.RootNotAvailableException
+import app.lawnchair.search.QuickAppSearchRepository
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.LawnchairShortcut
@@ -315,6 +316,14 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun handleHomeTap() {
         gestureController.onHomePressed()
+    }
+
+    override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? {
+        val result = super.startActivitySafely(v, intent, item)
+        if (result != null) {
+            QuickAppSearchRepository.getInstance(this).recordLaunch(item, intent)
+        }
+        return result
     }
 
     fun bindItems(items: List<ItemInfo>, forceAnimateIcons: Boolean) {

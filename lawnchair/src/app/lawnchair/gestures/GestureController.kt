@@ -41,6 +41,7 @@ class GestureController(private val launcher: LawnchairLauncher) {
 
     private val doubleTapHandler = handler(prefs.doubleTapGestureHandler)
     private val swipeUpHandler = handler(prefs.swipeUpGestureHandler)
+    private val bottomSwipeUpHandler = handler(prefs.bottomSwipeUpGestureHandler)
     private val swipeDownHandler = handler(prefs.swipeDownGestureHandler)
     private val twoFingerSwipeUpHandler = handler(prefs.twoFingerSwipeUpGestureHandler)
     private val twoFingerSwipeDownHandler = handler(prefs.twoFingerSwipeDownGestureHandler)
@@ -54,6 +55,10 @@ class GestureController(private val launcher: LawnchairLauncher) {
 
     fun onSwipeUp() {
         triggerHandler(swipeUpHandler)
+    }
+
+    fun onBottomSwipeUp() {
+        triggerHandler(bottomSwipeUpHandler)
     }
 
     fun onSwipeDown() {

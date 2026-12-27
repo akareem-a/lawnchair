@@ -25,8 +25,11 @@ class SmartspaceProvider @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : SafeCloseable {
 
+    val calendarEventProvider = CalendarEventProvider(context)
+
     val dataSources = listOf(
         SmartspaceWidgetReader(context),
+        calendarEventProvider,
         BatteryStatusProvider(context),
         TorchProvider(context),
         NowPlayingProvider(context),
@@ -51,6 +54,11 @@ class SmartspaceProvider @Inject constructor(
         }
     val previewTargets = state
         .map { it.targets }
+
+    val weatherTarget = previewTargets
+        .map { list -> list.firstOrNull { it.featureType == SmartspaceTarget.FeatureType.FEATURE_WEATHER } }
+
+    val agendaEvents = calendarEventProvider.agendaEvents
 
     private val setupTarget = SmartspaceTarget(
         id = "smartspaceSetup",

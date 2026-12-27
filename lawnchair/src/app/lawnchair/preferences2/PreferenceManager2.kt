@@ -782,6 +782,38 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = true,
     )
 
+    val smartspaceCalendarEvents = preference(
+        key = booleanPreferencesKey("enable_smartspace_calendar_events"),
+        defaultValue = true,
+    )
+
+    val smartspaceCalendarLookaheadDays = preference(
+        key = intPreferencesKey("smartspace_calendar_lookahead_days"),
+        defaultValue = 14,
+    )
+
+    val smartspaceCalendarMaxEvents = preference(
+        key = intPreferencesKey("smartspace_calendar_max_events"),
+        defaultValue = 5,
+    )
+
+    val smartspaceCalendarShowAllDay = preference(
+        key = booleanPreferencesKey("smartspace_calendar_show_all_day"),
+        defaultValue = true,
+    )
+
+    val smartspaceCalendarAgenda = preference(
+        key = booleanPreferencesKey("enable_smartspace_calendar_agenda"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val smartspaceCalendarAgendaRows = preference(
+        key = intPreferencesKey("smartspace_calendar_agenda_rows"),
+        defaultValue = 3,
+        onSet = { reloadHelper.recreate() },
+    )
+
     val smartspaceOnboarding = preference(
         key = booleanPreferencesKey("enable_smartspace_onboarding"),
         defaultValue = true,
@@ -854,6 +886,11 @@ class PreferenceManager2 @Inject constructor(
     val swipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("swipe_up_gesture_handler"),
         defaultValue = GestureHandlerConfig.OpenAppDrawer,
+    )
+
+    val bottomSwipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("bottom_swipe_up_gesture_handler"),
+        defaultValue = GestureHandlerConfig.OpenQuickAppSearch,
     )
 
     /** Swipe down gesture handler

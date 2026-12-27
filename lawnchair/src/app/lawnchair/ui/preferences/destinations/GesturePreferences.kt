@@ -33,6 +33,10 @@ fun GesturePreferences(
                 label = stringResource(id = R.string.gesture_swipe_up),
             )
             GestureHandlerPreference(
+                adapter = prefs.bottomSwipeUpGestureHandler.getAdapter(),
+                label = stringResource(id = R.string.gesture_bottom_swipe_up),
+            )
+            GestureHandlerPreference(
                 adapter = prefs.swipeDownGestureHandler.getAdapter(),
                 label = stringResource(id = R.string.gesture_swipe_down),
             )

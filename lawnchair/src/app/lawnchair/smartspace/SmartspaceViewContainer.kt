@@ -7,9 +7,12 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.launcher
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Smartspace
 import com.android.launcher3.CheckLongPressHelper
@@ -22,30 +25,48 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     private val previewMode: Boolean = false,
+    forceAgendaMode: Boolean? = null,
 ) : FrameLayout(context, attrs) {
 
     private val longPressHelper = CheckLongPressHelper(this) { performLongClick() }
     private val smartspaceView: View
+    val isAgendaMode: Boolean = forceAgendaMode
+        ?: PreferenceManager2.getInstance(context).smartspaceCalendarAgenda.firstCached()
 
     init {
-        val inflater = LayoutInflater.from(context)
-        smartspaceView = inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView
-        smartspaceView.previewMode = previewMode
         val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
         val leftPadding = dp.widgetPadding.left
         val rightPadding = dp.widgetPadding.right
-        smartspaceView.setPadding(leftPadding, top, rightPadding, bottom)
+        if (isAgendaMode) {
+            val agendaView = SmartspaceAgendaWidgetView(context).apply {
+                setPadding(
+                    leftPadding.coerceAtLeast(paddingLeft),
+                    paddingTop,
+                    rightPadding.coerceAtLeast(paddingRight),
+                    paddingBottom,
+                )
+            }
+            smartspaceView = agendaView
+            addView(smartspaceView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        } else {
+            val inflater = LayoutInflater.from(context)
+            val bcView = inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView
+            bcView.previewMode = previewMode
+            bcView.setPadding(leftPadding, top, rightPadding, bottom)
+            smartspaceView = bcView
+            addView(smartspaceView)
+        }
         setOnLongClickListener {
             openOptions()
             true
         }
-        addView(smartspaceView)
     }
 
     private fun openOptions() {
         if (previewMode) return
 
         val launcher = context.launcher
+        launcher.dragLayer.requestDisallowInterceptTouchEvent(false)
         val pos = Rect()
         launcher.dragLayer.getDescendantRectRelativeToSelf(smartspaceView, pos)
         OptionsPopupView.show<LawnchairLauncher>(launcher, RectF(pos), listOf(getCustomizeOption()), true)
@@ -62,6 +83,11 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && isAgendaMode && !previewMode) {
+            if ((smartspaceView as? SmartspaceAgendaWidgetView)?.canScrollAgendaVertically() == true) {
+                context.launcher.dragLayer.requestDisallowInterceptTouchEvent(true)
+            }
+        }
         longPressHelper.onTouchEvent(ev)
         return longPressHelper.hasPerformedLongPress()
     }

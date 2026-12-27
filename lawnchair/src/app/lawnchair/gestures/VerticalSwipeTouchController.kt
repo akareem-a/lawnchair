@@ -27,11 +27,13 @@ class VerticalSwipeTouchController(
     private val detector = BothAxesSwipeDetector(launcher, this)
 
     private var overrideSwipeUp = false
+    private var overrideBottomSwipeUp = false
     private var overrideSwipeDown = false
     private var overrideTwoFingerSwipeUp = false
     private var overrideTwoFingerSwipeDown = false
 
     private var noIntercept = false
+    private var downInBottomZone = false
     private var currentMillis = 0L
     private var currentVelocity = 0f
     private var currentDisplacement = 0f
@@ -49,7 +51,10 @@ class VerticalSwipeTouchController(
     init {
         launcher.lifecycleScope.launch {
             prefs.swipeUpGestureHandler.get()
-                .onEach { overrideSwipeUp = it != prefs.swipeUpGestureHandler.defaultValue && it !is GestureHandlerConfig.OpenAppDrawer }
+                .onEach { overrideSwipeUp = it !is GestureHandlerConfig.OpenAppDrawer }
+                .launchIn(this)
+            prefs.bottomSwipeUpGestureHandler.get()
+                .onEach { overrideBottomSwipeUp = it !is GestureHandlerConfig.OpenAppDrawer && it !is GestureHandlerConfig.NoOp }
                 .launchIn(this)
             prefs.swipeDownGestureHandler.get()
                 .onEach { overrideSwipeDown = it != prefs.swipeDownGestureHandler.defaultValue && it !is GestureHandlerConfig.OpenNotifications }
@@ -71,6 +76,7 @@ class VerticalSwipeTouchController(
                 return false
             }
             downOnPagedDock = isOnPagedDock(ev)
+            downInBottomZone = isInBottomZone(ev)
             downX = ev.x
             downY = ev.y
             maxPointerCount = 1
@@ -102,6 +108,19 @@ class VerticalSwipeTouchController(
         return hotseat.pagedView.isPagingEnabled && launcher.dragLayer.isEventOverView(hotseat, ev)
     }
 
+    private fun isInBottomZone(ev: MotionEvent): Boolean {
+        val hotseat = launcher.hotseat
+        if (hotseat != null && launcher.dragLayer.isEventOverView(hotseat, ev)) {
+            return true
+        }
+        val dp = launcher.deviceProfile
+        val bottomZoneHeight = maxOf(
+            dp.hotseatBarSizePx + dp.insets.bottom,
+            (launcher.dragLayer.height * 0.18f).toInt(),
+        )
+        return ev.y >= (launcher.dragLayer.height - bottomZoneHeight)
+    }
+
     private fun canInterceptTouch(ev: MotionEvent): Boolean {
         if ((ev.edgeFlags and Utilities.EDGE_NAV_BAR) != 0) {
             return false
@@ -126,12 +145,19 @@ class VerticalSwipeTouchController(
     override fun onDrag(displacement: PointF, motionEvent: MotionEvent): Boolean {
         if (triggered) return true
         val velocity = computeVelocity(displacement.y - currentDisplacement, motionEvent.eventTime)
-        if (velocity.absoluteValue > TRIGGER_VELOCITY) {
+        val triggeredByVelocity = velocity.absoluteValue > TRIGGER_VELOCITY
+        val triggeredByDistance = displacement.y.absoluteValue > touchSlop * 2.5f
+        if (triggeredByVelocity || triggeredByDistance) {
             triggered = true
+            val isUp = if (triggeredByVelocity) velocity < 0 else displacement.y < 0
             val effectivePointerCount = if (maxPointerCount >= 2) 2 else pointerCount
-            if (velocity < 0) {
-                if (effectivePointerCount == 1 && overrideSwipeUp) {
-                    gestureController.onSwipeUp()
+            if (isUp) {
+                if (effectivePointerCount == 1) {
+                    if (downInBottomZone && overrideBottomSwipeUp) {
+                        gestureController.onBottomSwipeUp()
+                    } else if (!downInBottomZone && overrideSwipeUp) {
+                        gestureController.onSwipeUp()
+                    }
                 } else if (effectivePointerCount == 2 && overrideTwoFingerSwipeUp) {
                     gestureController.onTwoFingerSwipeUp()
                 }
@@ -155,7 +181,7 @@ class VerticalSwipeTouchController(
         var directions = 0
         when (pointerCount) {
             1 -> {
-                if (overrideSwipeUp) {
+                if ((downInBottomZone && overrideBottomSwipeUp) || (!downInBottomZone && overrideSwipeUp)) {
                     directions = directions or BothAxesSwipeDetector.DIRECTION_UP
                 }
                 if (overrideSwipeDown) {

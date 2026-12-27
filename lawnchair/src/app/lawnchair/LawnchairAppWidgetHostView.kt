@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.RemoteViews
+import app.lawnchair.smartspace.SmartspaceAgendaAppWidgetProvider
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
@@ -62,6 +63,7 @@ class LawnchairAppWidgetHostView @JvmOverloads constructor(
 
         private val customLayouts = mapOf(
             SmartspaceAppWidgetProvider.componentName to R.layout.smartspace_widget,
+            SmartspaceAgendaAppWidgetProvider.componentName to R.layout.smartspace_agenda_widget,
         )
 
         @JvmStatic

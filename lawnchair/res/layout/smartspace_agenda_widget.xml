@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app.lawnchair.smartspace.SmartspaceAgendaWidgetView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/smartspace_agenda_widget_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical" />
